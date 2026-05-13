@@ -51,6 +51,9 @@ export default function HomePage() {
             <p className="font-oswald text-lg uppercase tracking-[0.35em] text-nistula-ember">Welcome to Nistula Life</p>
             <h1 className="mt-4 font-playfair text-5xl leading-tight md:text-7xl">Luxury Redefined in Goa</h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-white/74">Private villas, cinematic pools, wellness rituals, and a guest communication engine built for quiet precision.</p>
+            <a href="/message-handler" className="btn-ghost mt-6 w-fit border-nistula-ember/50 text-nistula-ember">
+              Test Guest Message Handler
+            </a>
           </motion.div>
           <BookingWidget />
         </div>
