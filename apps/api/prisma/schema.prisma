@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageSource {
+  whatsapp
+  booking_com
+  airbnb
+  instagram
+  direct
+}
+
+enum QueryType {
+  pre_sales_availability
+  pre_sales_pricing
+  post_sales_checkin
+  special_request
+  complaint
+  general_enquiry
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+enum AiAction {
+  auto_send
+  agent_review
+  escalate
+}
+
+model Guest {
+  id             String         @id @default(uuid())
+  fullName       String
+  email          String?        @unique
+  phone          String?
+  source         MessageSource  @default(direct)
+  conversations  Conversation[]
+  reservations   Reservation[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([phone])
+}
+
+model Property {
+  id             String         @id
+  name           String
+  slug           String         @unique
+  description    String
+  location       String
+  pricePerNight  Int
+  rating         Float
+  availability   String
+  bedrooms       Int
+  maxGuests      Int
+  amenities      String[]
+  images         String[]
+  reservations   Reservation[]
+  conversations  Conversation[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([location])
+  @@index([pricePerNight])
+}
+
+model Reservation {
+  id          String    @id @default(uuid())
+  bookingRef  String    @unique
+  guestId     String
+  propertyId  String
+  checkIn     DateTime
+  checkOut    DateTime
+  guests      Int
+  status      String    @default("pending")
+  totalAmount Int
+  guest       Guest     @relation(fields: [guestId], references: [id])
+  property    Property  @relation(fields: [propertyId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([guestId])
+  @@index([propertyId])
+  @@index([checkIn, checkOut])
+}
+
+model Conversation {
+  id          String         @id @default(uuid())
+  guestId     String
+  propertyId  String?
+  source      MessageSource
+  status      String         @default("open")
+  lastMessage String?
+  guest       Guest          @relation(fields: [guestId], references: [id])
+  property    Property?      @relation(fields: [propertyId], references: [id])
+  messages    Message[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([guestId])
+  @@index([propertyId])
+  @@index([status])
+}
+
+model Message {
+  id               String            @id @default(uuid())
+  conversationId   String
+  direction        MessageDirection
+  source           MessageSource
+  queryType        QueryType?
+  bookingRef       String?
+  messageText      String
+  draftedReply     String?
+  humanEditedReply String?
+  confidenceScore  Float?
+  action           AiAction?
+  sentiment        String?
+  timestamp        DateTime
+  conversation     Conversation      @relation(fields: [conversationId], references: [id])
+  aiLogs           AiLog[]
+  createdAt        DateTime          @default(now())
+
+  @@index([conversationId])
+  @@index([queryType])
+  @@index([action])
+  @@index([timestamp])
+}
+
+model AiLog {
+  id              String    @id @default(uuid())
+  messageId       String
+  model           String
+  prompt          String
+  response        String
+  confidenceScore Float
+  action          AiAction
+  latencyMs       Int
+  message         Message   @relation(fields: [messageId], references: [id])
+  createdAt       DateTime  @default(now())
+
+  @@index([messageId])
+  @@index([action])
+}
+
+model Admin {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("manager")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
